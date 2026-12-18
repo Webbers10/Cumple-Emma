@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tareas de casa</title>
-<meta name="claude:search" content="Organizador de tareas para un piso compartido. Cada semana rota quién limpia el salón, la cocina, el baño, la ropa común y la basura, y cada persona marca su zona y su cuarto como hechos. Incluye un tablón para juntar lavadoras, la rotación de las próximas semanas y un marcador de quién cumple. Parecido a un cuadrante o turnos de limpieza de casa.">
+<meta name="claude:search" content="Organizador de tareas para un piso compartido. Cada semana rota quién limpia el salón, la cocina, el baño, la ropa común y la basura, y cada persona marca su zona y su cuarto como hechos. Incluye un tablón para juntar lavadoras, encargos pagados para quien prefiere pagar a otro por su parte con la cuenta de lo que debe, la rotación de las próximas semanas y un marcador de quién cumple. Parecido a un cuadrante o turnos de limpieza de casa.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Rubik:wght@500;600;700&display=swap" rel="stylesheet">
@@ -77,6 +77,25 @@ claude-share,claude-people{--claude-color:#fff;--claude-background:rgba(255,255,
 .tk[aria-pressed=true] small{color:rgba(255,255,255,.86)}
 .tk[aria-pressed=true] .ck{background:#fff;border-color:#fff;color:var(--done)}
 .tk.rest{border:1.5px dashed var(--line)}
+.tk.pd{border-color:var(--lemon);background:var(--lsoft)}
+.tk.pd[aria-pressed=true]{background:var(--done);border-color:var(--done)}
+.claim{width:100%;background:var(--lemon);border-color:var(--lemon);color:#141936}
+.claim.mine{background:var(--card);border-color:var(--line);color:var(--ink);font-weight:500}
+.chip small{color:var(--mut);font-size:13px}
+#money{padding-bottom:0}
+.ml{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:10px;max-width:900px}
+.ml li{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:16px;padding:14px 16px}
+.ml .pr{display:flex;align-items:center;gap:4px;flex:none;color:var(--mut)}
+.ml .tx{flex:1 1 220px}
+.ml b{display:block}.ml small{display:block;color:var(--mut);font-size:14px}
+.ml .amt{font:600 24px Rubik,sans-serif;flex:none}
+.ml.old li{border-style:dashed;padding:10px 16px}
+.ml.old .amt{font-size:18px;color:var(--mut)}
+.pay{display:grid;gap:8px;padding:0 0 12px 44px;border-bottom:1px solid var(--line)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500;margin:0;cursor:pointer}
+.chk input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--blue)}
+.pay .two label{font-weight:500}
+.pay p{font-size:14px}
 .sw{align-self:flex-start;border:0;background:none;color:var(--mut);padding:0 4px;font-weight:500;text-decoration:underline;text-underline-offset:3px}
 .ask{background:var(--lemon);color:#141936;border-radius:18px;padding:16px 18px;margin-bottom:14px;display:grid;gap:12px;box-shadow:0 8px 28px rgba(12,24,90,.12)}
 .who{display:flex;flex-wrap:wrap;gap:8px}
@@ -224,6 +243,14 @@ dialog p{color:var(--mut)}
     </div>
   </section>
 
+  <section id="money" class="sec wrap" aria-labelledby="moT" hidden>
+    <div class="hd">
+      <h2 id="moT">Encargos pagados</h2>
+      <p id="moI"></p>
+    </div>
+    <div id="moL"></div>
+  </section>
+
   <section class="sec wrap" aria-labelledby="rotT">
     <div class="hd">
       <h2 id="rotT">Rotación de las próximas semanas</h2>
@@ -317,10 +344,12 @@ const fShort=new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'short'});
 const fDay=new Intl.DateTimeFormat('es-ES',{weekday:'short',day:'numeric',month:'short'});
 const fWd=new Intl.DateTimeFormat('es-ES',{weekday:'short',day:'numeric'});
 const fLong=new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'long',year:'numeric'});
+const fEur=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'});
+const money=n=>fEur.format(n).replace(/,00(?=\s*€)/,'');
 const thisWeek=()=>key(monday(new Date()));
 
 /* estado */
-const S={cfg:null,checks:new Map(),loads:new Map(),ovr:new Map(),mode:'wait',cfgReady:false};
+const S={cfg:null,checks:new Map(),loads:new Map(),ovr:new Map(),claims:new Map(),mode:'wait',cfgReady:false};
 let db=null,me=null,cur=thisWeek(),D=null,dirty=false;
 try{me=localStorage.getItem('casa.me')}catch(e){}
 
@@ -358,9 +387,9 @@ function progress(wk){
 
 /* guardar: base de datos compartida, o este navegador si no hay conexión */
 const LS='casa.datos.v1';
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({cfg:S.cfg,checks:[...S.checks],loads:[...S.loads],ovr:[...S.ovr]}))}catch(e){}}
-function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LS)||'{}');S.cfg=o.cfg||null;S.checks=new Map(o.checks||[]);S.loads=new Map(o.loads||[]);S.ovr=new Map(o.ovr||[])}catch(e){}}
-const MAPS={checks:'checks',loads:'loads',overrides:'ovr'};
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({cfg:S.cfg,checks:[...S.checks],loads:[...S.loads],ovr:[...S.ovr],claims:[...S.claims]}))}catch(e){}}
+function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LS)||'{}');S.cfg=o.cfg||null;S.checks=new Map(o.checks||[]);S.loads=new Map(o.loads||[]);S.ovr=new Map(o.ovr||[]);S.claims=new Map(o.claims||[])}catch(e){}}
+const MAPS={checks:'checks',loads:'loads',overrides:'ovr',claims:'claims'};
 const queues={};
 function run(path,fn){const p=(queues[path]||Promise.resolve()).then(fn).catch(fail);queues[path]=p;return p}
 function fail(e){
@@ -425,10 +454,38 @@ function renderHead(){
   $('whoBtn').textContent=p?`Soy ${p.name}`:'¿Quién eres?';
 }
 const whoBtns=()=>cfg().people.map(p=>`<button type="button" data-me="${esc(p.id)}">${av(p.id)}<span>${esc(p.name)}</span></button>`).join('');
-function tk(pid,slot,icon,name,detail){
+/* encargos pagados: quien paga sigue en la rotación, pero su parte la hace otra persona y cobra */
+const payOf=(pid,slot)=>{const p=person(pid),v=p&&p.pay&&typeof p.pay==='object'?+p.pay[slot]:0;return v>0&&v<10000?Math.round(v*100)/100:0};
+const isPayer=pid=>!!(payOf(pid,'zona')||payOf(pid,'cuarto'));
+function defaultWorker(wk,payer){
+  const P=cfg().people,pool=P.filter(p=>p.id!==payer&&!isPayer(p.id)),list=pool.length?pool:P.filter(p=>p.id!==payer);
+  if(!list.length)return null;
+  const n=list.length,i=((weeksBetween(cfg().start,wk)+P.findIndex(p=>p.id===payer))%n+n)%n;
+  return list[i].id;
+}
+function workerOf(wk,payer,slot){
+  const c=S.claims.get(`${wk}_${payer}_${slot}`);
+  return c&&c.worker!==payer&&person(c.worker)?c.worker:defaultWorker(wk,payer);
+}
+const slotOn=(wk,pid,slot)=>payOf(pid,slot)>0&&(slot==='cuarto'||assign(wk)[pid]!=='rest');
+function tk(pid,slot,icon,name,detail,view){
   const ch=S.checks.get(`${cur}_${pid}_${slot}`),on=!!ch;
   const when=on&&typeof ch.at==='number'?' el '+fWd.format(new Date(ch.at)):'';
-  return `<button type="button" class="tk" data-act="ck" data-p="${esc(pid)}" data-s="${slot}" aria-pressed="${on}">${svg(icon)}<span><b>${esc(name)}</b><small>${on?'Hecho'+esc(when):esc(detail)}</small></span><span class="ck">${on?svg('check'):''}</span></button>`;
+  const price=payOf(pid,slot),w=price?workerOf(cur,pid,slot):null;
+  let sm=detail;
+  if(on){
+    const pd=ch.paid&&typeof ch.paid==='object'&&person(ch.paid.worker);
+    sm='Hecho'+when+(pd?` por ${pd.name} · ${money(+ch.paid.price||0)}${ch.paid.settled?' pagados':' por pagar'}`:'');
+  }else if(price&&view==='worker')sm=`Encargo pagado · +${money(price)}`;
+  else if(price)sm=`Paga ${money(price)} · la hace ${w?person(w).name:'nadie'}`;
+  return `<button type="button" class="tk${price?' pd':''}" data-act="ck" data-p="${esc(pid)}" data-s="${slot}" aria-pressed="${on}">${svg(icon)}<span><b>${esc(name)}</b><small>${esc(sm)}</small></span><span class="ck">${on?svg('check'):''}</span></button>`;
+}
+function claimBtn(payer,slot){
+  const id=`${cur}_${payer}_${slot}`;
+  if(!me||!person(me)||me===payer||isPayer(me)||S.checks.has(id))return '';
+  const w=workerOf(cur,payer,slot),cl=S.claims.get(id),lab=slot==='cuarto'?'Su cuarto lo hago yo':'Lo hago yo';
+  if(w===me)return cl&&cl.worker===me?`<button type="button" class="claim mine" data-act="uc" data-p="${esc(payer)}" data-s="${slot}">${slot==='cuarto'?'Ya no hago su cuarto':'Ya no lo hago yo'}</button>`:'';
+  return `<button type="button" class="claim" data-act="cl" data-p="${esc(payer)}" data-s="${slot}">${lab} · +${money(payOf(payer,slot))}</button>`;
 }
 function renderBoard(){
   const c=cfg(),m=assign(cur);
@@ -436,12 +493,40 @@ function renderBoard(){
   keep($('cards'),()=>{
     $('cards').innerHTML=c.people.map(p=>{
       const t=c.tasks.find(x=>x.id===m[p.id]),mine=p.id===me;
-      const zona=t?tk(p.id,'zona',t.icon,t.name,t.detail||''):`<div class="tk rest">${svg('moon')}<span><b>Descanso</b><small>Esta semana no le toca zona común</small></span></div>`;
-      return `<article class="pc${mine?' me':''}"><div class="ph">${av(p.id)}<b>${esc(p.name)}</b>${mine?'<span class="tag">Tú</span>':''}</div>${zona}${tk(p.id,'cuarto','bed',mine?'Tu cuarto':'Su cuarto',c.room)}${c.people.length>1?`<button type="button" class="sw" data-act="sw" data-p="${esc(p.id)}">Cambiar turno</button>`:''}</article>`;
+      const zona=t?tk(p.id,'zona',t.icon,t.name,t.detail||'','own'):`<div class="tk rest">${svg('moon')}<span><b>Descanso</b><small>Esta semana no le toca zona común</small></span></div>`;
+      const claims=['zona','cuarto'].filter(s=>slotOn(cur,p.id,s)).map(s=>claimBtn(p.id,s)).join('');
+      const jobs=c.people.filter(q=>q.id!==p.id).flatMap(q=>['zona','cuarto'].filter(s=>slotOn(cur,q.id,s)&&workerOf(cur,q.id,s)===p.id).map(s=>{
+        const qt=c.tasks.find(x=>x.id===m[q.id]);
+        return s==='zona'?tk(q.id,s,qt?qt.icon:'spark',`${qt?qt.name:'Zona'} de ${q.name}`,'','worker'):tk(q.id,s,'bed',`Cuarto de ${q.name}`,'','worker');
+      })).join('');
+      return `<article class="pc${mine?' me':''}"><div class="ph">${av(p.id)}<b>${esc(p.name)}</b>${mine?'<span class="tag">Tú</span>':''}</div>${zona}${tk(p.id,'cuarto','bed',mine?'Tu cuarto':'Su cuarto',c.room,'own')}${claims}${jobs}${c.people.length>1?`<button type="button" class="sw" data-act="sw" data-p="${esc(p.id)}">Cambiar turno</button>`:''}</article>`;
     }).join('');
   });
   const used=new Set(Object.values(m)),left=c.tasks.filter(t=>!used.has(t.id));
   $('unas').textContent=(left.length?`Sin asignar esta semana: ${left.map(t=>t.name).join(', ')}. `:'')+(S.ovr.has(cur)?'Esta semana hay turnos cambiados.':'');
+}
+function renderMoney(){
+  const c=cfg(),ps=c.people.filter(p=>isPayer(p.id));
+  const had=[...S.checks.values()].some(x=>x&&x.paid);
+  $('money').hidden=!ps.length&&!had;
+  if($('money').hidden)return;
+  $('moI').textContent=ps.map(p=>{const z=payOf(p.id,'zona'),r=payOf(p.id,'cuarto');return `${p.name} paga ${[z?money(z)+' por su zona común':'',r?money(r)+' por su cuarto':''].filter(Boolean).join(' y ')} cada semana.`}).join(' ')
+    +' Cada semana le toca a alguien por turno, pero cualquiera puede quedárselo con «Lo hago yo». Cobra quien lo hace, cuando está hecho.';
+  const groups=new Map(),old=[];
+  for(const [id,x] of S.checks){
+    if(!x||!x.paid||typeof x.paid!=='object'||!person(x.person)||!person(x.paid.worker))continue;
+    const amt=+x.paid.price||0,lab=(x.slot==='cuarto'?'Cuarto':taskName(x.task))+' · semana del '+(isKey(x.week)?fShort.format(parse(x.week)):'');
+    if(x.paid.settled){old.push({x,amt,lab});continue}
+    const k=x.person+'>'+x.paid.worker,g=groups.get(k)||{from:x.person,to:x.paid.worker,sum:0,ids:[],labs:[]};
+    g.sum+=amt;g.ids.push(id);g.labs.push(lab);groups.set(k,g);
+  }
+  const pend=[...groups.values()];
+  old.sort((a,b)=>(b.x.paid.settledAt||0)-(a.x.paid.settledAt||0));
+  keep($('moL'),()=>{
+    $('moL').innerHTML=(pend.length?`<ul class="ml">${pend.map(g=>`<li data-id="${esc(g.from+'>'+g.to)}"><span class="pr">${av(g.from,1)}→${av(g.to,1)}</span><div class="tx"><b>${esc(person(g.from).name)} le debe a ${esc(person(g.to).name)}</b><small>${esc(g.labs.join(' · '))}</small></div><span class="amt">${money(g.sum)}</span><button type="button" data-act="pay">Marcar pagado</button></li>`).join('')}</ul>`
+      :`<p class="empty">No hay nada pendiente de pagar.</p>`)
+      +(old.length?`<h3 class="dh">Ya pagado</h3><ul class="ml old">${old.slice(0,8).map(o=>`<li><span class="pr">${av(o.x.person,1)}→${av(o.x.paid.worker,1)}</span><div class="tx"><b>${esc(person(o.x.paid.worker).name)} cobró de ${esc(person(o.x.person).name)}</b><small>${esc(o.lab)}</small></div><span class="amt">${money(o.amt)}</span></li>`).join('')}</ul>`:'');
+  });
 }
 let bySig='';
 function syncBy(){
@@ -485,7 +570,7 @@ function renderRot(){
   const c=cfg(),now=thisWeek(),ws=[...Array(6)].map((_,i)=>key(addDays(parse(now),7*i))),ms=ws.map(assign);
   const cls=w=>w===cur?' class="now"':'';
   $('rot').innerHTML=`<thead><tr><th>Persona</th>${ws.map((w,i)=>`<th${cls(w)}>${i===0?'Esta semana':'Semana del '+fShort.format(parse(w))}</th>`).join('')}</tr></thead><tbody>${
-    c.people.map(p=>`<tr><td><span class="chip">${av(p.id,1)}${esc(p.name)}</span></td>${ms.map((m,i)=>{const t=c.tasks.find(x=>x.id===m[p.id]);return `<td${cls(ws[i])}><span class="chip">${t?svg(t.icon)+esc(t.name):svg('moon')+'Descanso'}</span></td>`}).join('')}</tr>`).join('')
+    c.people.map(p=>`<tr><td><span class="chip">${av(p.id,1)}${esc(p.name)}</span></td>${ms.map((m,i)=>{const t=c.tasks.find(x=>x.id===m[p.id]);const w=t&&payOf(p.id,'zona')?workerOf(ws[i],p.id,'zona'):null;return `<td${cls(ws[i])}><span class="chip">${t?svg(t.icon)+esc(t.name):svg('moon')+'Descanso'}${w?`<small>· la hace ${esc(person(w).name)}</small>`:''}</span></td>`}).join('')}</tr>`).join('')
   }</tbody>`;
 }
 function renderScore(){
@@ -501,17 +586,24 @@ function renderScore(){
 }
 function renderAll(){
   document.body.classList.toggle('wait',!S.cfgReady);
-  renderHead();renderBoard();renderLaundry();renderRot();renderScore();
+  renderHead();renderBoard();renderLaundry();renderMoney();renderRot();renderScore();
   if($('set').open&&!dirty&&!$('setBody').contains(document.activeElement)){D=JSON.parse(JSON.stringify(cfg()));renderSet()}
 }
 
 /* ------- ajustes ------- */
+const payRow=(p,i)=>{
+  const on=!!(p.pay&&typeof p.pay==='object');
+  return `<div class="pay"><label class="chk"><input type="checkbox" id="spay${i}" data-k="pay" data-i="${i}"${on?' checked':''}>Paga para que otro haga su parte</label>${on?`
+    <div class="two"><div><label for="spz${i}">€ por su zona común</label><input id="spz${i}" type="number" min="0" max="9999" step="0.5" inputmode="decimal" data-k="pz" data-i="${i}" value="${+p.pay.zona||0}"></div>
+    <div><label for="spc${i}">€ por su cuarto</label><input id="spc${i}" type="number" min="0" max="9999" step="0.5" inputmode="decimal" data-k="pc" data-i="${i}" value="${+p.pay.cuarto||0}"></div></div>
+    <p>Con 0 € esa parte la sigue haciendo esa misma persona.</p>`:''}</div>`;
+};
 function renderSet(){
   const opts=k=>Object.entries(ICON_NAMES).map(([v,n])=>`<option value="${v}"${v===k?' selected':''}>${n}</option>`).join('');
   const sameStart=D.start===thisWeek();
   $('setBody').innerHTML=`<div class="sg">
     <div class="sbox"><h3>Personas</h3><p>El orden decide a quién le toca cada zona.</p>
-      ${D.people.map((p,i)=>`<div class="sr"><span class="av" style="--c:${PAL[i%PAL.length]}">${initial(p.name||'?')}</span><input id="sp${i}" data-k="p" data-i="${i}" value="${esc(p.name)}" maxlength="30" aria-label="Nombre de la persona ${i+1}"><button type="button" data-act="rmP" data-i="${i}"${D.people.length<2?' disabled':''}>Quitar</button></div>`).join('')}
+      ${D.people.map((p,i)=>`<div class="sr"><span class="av" style="--c:${PAL[i%PAL.length]}">${initial(p.name||'?')}</span><input id="sp${i}" data-k="p" data-i="${i}" value="${esc(p.name)}" maxlength="30" aria-label="Nombre de la persona ${i+1}"><button type="button" data-act="rmP" data-i="${i}"${D.people.length<2?' disabled':''}>Quitar</button></div>${payRow(p,i)}`).join('')}
       <button type="button" data-act="addP">Añadir persona</button></div>
     <div class="sbox"><h3>Zonas comunes que rotan</h3><p>Si hay menos zonas que personas, a alguien le toca descanso cada semana.</p>
       ${D.tasks.map((t,i)=>`<div class="st"><div class="sr"><select id="si${i}" data-k="ti" data-i="${i}" aria-label="Icono de la zona">${opts(t.icon)}</select><input id="sn${i}" data-k="tn" data-i="${i}" value="${esc(t.name)}" maxlength="40" aria-label="Nombre de la zona"></div>
@@ -531,7 +623,9 @@ function markDirty(){
 $('set').addEventListener('toggle',()=>{if($('set').open&&!dirty){D=JSON.parse(JSON.stringify(cfg()));renderSet()}});
 $('setBody').addEventListener('input',e=>{
   const el=e.target,i=+el.dataset.i,k=el.dataset.k;if(!k)return;
-  if(k==='p')D.people[i].name=el.value;
+  if(k==='pay'){D.people[i].pay=el.checked?{zona:10,cuarto:0}:null;dirty=true;renderSet();$('spay'+i).focus();return}
+  if(k==='pz'||k==='pc'){const pp=D.people[i];pp.pay=pp.pay||{zona:0,cuarto:0};pp.pay[k==='pz'?'zona':'cuarto']=Math.max(0,+el.value||0)}
+  else if(k==='p')D.people[i].name=el.value;
   else if(k==='tn')D.tasks[i].name=el.value;
   else if(k==='td')D.tasks[i].detail=el.value;
   else if(k==='ti')D.tasks[i].icon=el.value;
@@ -544,7 +638,12 @@ $('setBody').addEventListener('click',e=>{
   if(b.id==='sSave'){
     const body={
       start:D.start,room:D.room.trim().slice(0,140),
-      people:D.people.map((p,j)=>({id:p.id,name:(p.name.trim()||'Persona '+(j+1)).slice(0,30)})),
+      people:D.people.map((p,j)=>{
+        const o={id:p.id,name:(p.name.trim()||'Persona '+(j+1)).slice(0,30)},py=p.pay&&typeof p.pay==='object';
+        const z=py?Math.min(9999,Math.max(0,+p.pay.zona||0)):0,c=py?Math.min(9999,Math.max(0,+p.pay.cuarto||0)):0;
+        if(z||c)o.pay={zona:z,cuarto:c};
+        return o;
+      }),
       tasks:D.tasks.map((t,j)=>({id:t.id,name:(t.name.trim()||'Zona '+(j+1)).slice(0,40),icon:ICON_NAMES[t.icon]?t.icon:'spark',detail:(t.detail||'').trim().slice(0,140)}))
     };
     if(W.cfg(body)){dirty=false;D=JSON.parse(JSON.stringify(body));renderSet();toast('Ajustes guardados')}
@@ -577,8 +676,17 @@ function toggleCheck(pid,slot){
   if(!person(pid))return;
   const id=`${cur}_${pid}_${slot}`;
   try{
-    if(S.checks.has(id))W.del('checks',id);
-    else W.put('checks',id,{week:cur,person:pid,slot,task:slot==='zona'?assign(cur)[pid]:'cuarto',by:me&&person(me)?me:null,at:Date.now()});
+    const ex=S.checks.get(id);
+    if(ex){
+      if(ex.paid&&ex.paid.settled){toast('Esta tarea ya está pagada: no se puede desmarcar.');return}
+      W.del('checks',id);
+    }else{
+      const body={week:cur,person:pid,slot,task:slot==='zona'?assign(cur)[pid]:'cuarto',by:me&&person(me)?me:null,at:Date.now()};
+      const price=slotOn(cur,pid,slot)?payOf(pid,slot):0,w=price?workerOf(cur,pid,slot):null;
+      if(w)body.paid={worker:w,price,settled:false};
+      W.put('checks',id,body);
+      if(w)toast(`Hecho: ${money(price)} para ${person(w).name}`);
+    }
   }catch(e){fail(e)}
 }
 let swA=null;
@@ -608,6 +716,13 @@ $('board').addEventListener('click',e=>{
   if(b.dataset.me!==undefined)setMe(b.dataset.me);
   else if(b.dataset.act==='ck')toggleCheck(b.dataset.p,b.dataset.s);
   else if(b.dataset.act==='sw')openSwap(b.dataset.p);
+  else if(b.dataset.act==='cl'||b.dataset.act==='uc'){
+    const payer=b.dataset.p,slot=b.dataset.s,id=`${cur}_${payer}_${slot}`;
+    if(!me||!person(me)||!person(payer)||(slot!=='zona'&&slot!=='cuarto'))return;
+    if(b.dataset.act==='uc'){W.del('claims',id);toast('Vuelve a tocarle a quien dice el turno');return}
+    W.put('claims',id,{week:cur,payer,slot,worker:me,at:Date.now()});
+    toast(`Te lo quedas: cobras ${money(payOf(payer,slot))} cuando esté hecho`);
+  }
 });
 const go=n=>{cur=n;renderAll()};
 $('prev').addEventListener('click',()=>go(key(addDays(parse(cur),-7))));
@@ -636,6 +751,18 @@ $('loads').addEventListener('click',e=>{
   }
 });
 
+$('moL').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act="pay"]');if(!b)return;
+  const [from,to]=b.closest('[data-id]').dataset.id.split('>');
+  if(!b.dataset.sure){
+    b.dataset.sure='1';b.textContent='¿Confirmar pago?';b.classList.add('sure');
+    setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Marcar pagado';b.classList.remove('sure')}},3500);
+    return;
+  }
+  const now=Date.now();let sum=0;
+  for(const [id,x] of S.checks)if(x&&x.person===from&&x.paid&&x.paid.worker===to&&!x.paid.settled){sum+=+x.paid.price||0;W.merge('checks',id,{paid:{settled:true,settledAt:now}})}
+  if(person(from)&&person(to))toast(`Apuntado: ${person(from).name} ha pagado ${money(sum)} a ${person(to).name}`);
+});
 addEventListener('claude:export',e=>{
   const c=cfg(),m=assign(cur);
   e.detail?.setRows?.('#cards',c.people.map(p=>({'Persona':p.name,'Zona común':taskName(m[p.id]),'Zona hecha':S.checks.has(`${cur}_${p.id}_zona`)?'Sí':'No','Cuarto hecho':S.checks.has(`${cur}_${p.id}_cuarto`)?'Sí':'No'})));
@@ -648,7 +775,7 @@ function goLocal(msg){
   renderAll();
 }
 function subscribe(){
-  const need=new Set(['c','k','l','o']);
+  const need=new Set(['c','k','l','o','m']);
   const timer=setTimeout(()=>{if(need.size)status('Todavía no se pueden cargar los datos de la casa. Lo que ves puede no estar al día.')},10000);
   const got=(snap,f)=>{if(!snap.metadata.fromCache&&need.delete(f)&&!need.size){clearTimeout(timer);status('')}};
   const lost=()=>{clearTimeout(timer);need.clear();status('Se ha perdido la conexión con los datos de la casa. Vuelve a abrir la página más tarde.')};
@@ -657,6 +784,7 @@ function subscribe(){
   db.collection('checks').orderBy('week','desc').limit(600).onSnapshot(q=>{S.checks=toMap(q);got(q,'k');renderAll()},lost);
   db.collection('loads').orderBy('created','desc').limit(80).onSnapshot(q=>{S.loads=toMap(q);got(q,'l');renderLaundry()},lost);
   db.collection('overrides').orderBy('week','desc').limit(60).onSnapshot(q=>{S.ovr=toMap(q);got(q,'o');renderAll()},lost);
+  db.collection('claims').orderBy('week','desc').limit(200).onSnapshot(q=>{S.claims=toMap(q);got(q,'m');renderAll()},lost);
 }
 renderAll();
 (async()=>{
