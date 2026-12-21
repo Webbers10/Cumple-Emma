@@ -21,6 +21,8 @@
 
 ## Dos versiones del reel
 
+Hay además dos reels de 15 s pensados para vender (A y B). Están explicados, con sus textos y el plan de publicación, en `investigacion-reels.md`.
+
 - **Versión profesional** (`reel-regala-baile-pro.mp4`): los vídeos reales a pantalla completa sobre un fondo desenfocado, letras elegantes, detalles dorados como los del logo de Bodas y un cierre en marfil con el botón de WhatsApp.
 - **Versión a lápiz** (`reel-regala-baile.mp4`): polaroids y novios dibujados a lápiz.
 
@@ -63,6 +65,10 @@ node render.js video reel-regala-baile.mp4 [cancion.mp3] [segundo_de_inicio]
 mkdir -p fonts_pkg && (cd fonts_pkg && npm pack @fontsource/cormorant-garamond @fontsource/montserrat && for f in *.tgz; do mkdir -p "${f%.tgz}" && tar -xzf "$f" -C "${f%.tgz}"; done)
 python3 build_pro.py pro_template.html fonts_pkg pro.html
 PAGE=pro.html node render.js video reel-regala-baile-pro.mp4 [cancion.mp3] [segundo_de_inicio]
+# reels de 15 s (A = «¿No sabes qué regalar?», B = «POV: el regalo»):
+python3 build_pro.py formatos_template.html fonts_pkg formatos.html
+PAGE='formatos.html?v=A' node render.js video reel-15s-A-no-sabes-que-regalar.mp4 [cancion.mp3] [segundo_de_inicio]
+PAGE='formatos.html?v=B' node render.js video reel-15s-B-pov-regalo.mp4 [cancion.mp3] [segundo_de_inicio]
 python3 build_card.py ../boda.html card_code.js card.html
 node render_card.js tarjeta.png tarjeta-A4.pdf "para=...&de=...&n=..."
 ```
