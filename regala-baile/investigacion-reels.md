@@ -38,33 +38,43 @@ En la versión B, la tarjeta pone «Para: Laura y Javi · De: Marta». Son nombr
 
 ## Textos para publicar
 
-Pon la llamada a la acción en las primeras líneas, porque Instagram corta el texto a los ~125 caracteres.
+Pon la llamada a la acción en las primeras líneas, porque Instagram corta el texto a los ~125 caracteres. Instagram ha pasado a permitir como máximo 5 hashtags por publicación, así que cada texto lleva 5.
 
-**Reel A**
+**Reel A · ¿No sabes qué regalar?**
 
-> ¿No sabes qué regalar a los que se casan? 🎁 Regálales su primer baile. Comenta BAILE o escríbenos al 636 131 784.
+> ¿No sabes qué regalar a los que se casan? 🎁 Regálales su primer baile. Escríbenos al 636 131 784 o comenta BAILE.
 >
-> ✔️ Coreografía a medida para su canción
-> ✔️ Editamos su música
-> ✔️ Clases para aprenderla, aunque no hayan bailado nunca
+> Con nuestro bono regalo:
+> ✨ Les creamos una coreografía a medida para su canción
+> 🎶 Editamos su música
+> 💃 Les damos las clases para aprenderla, aunque no hayan bailado nunca
 >
-> Es un bono regalo digital: lo tienes por WhatsApp y llega a tiempo para Reyes.
+> Es un bono digital: te lo mandamos por WhatsApp y llegas a tiempo para Reyes 👑
 >
 > 📩 Envíaselo a quien vaya a regalar contigo.
 >
-> #regalabaile #regalodenavidad #regalosdereyes #coreografiadeboda #primerbaile #bailenupcial #bodasevilla #novios2027 #ideasderegalo #sonsalseros
+> #regalabaile #primerbaile #coreografiadeboda #regalosdereyes #bodasevilla
 
-**Reel B**
+**Reel B · POV: el regalo**
 
-> POV: le regalas a tu hermana su primer baile de boda 💍🎁 Comenta BAILE o escríbenos al 636 131 784.
+> POV: le regalas a tu hermana su primer baile de boda 💍🎁 Escríbenos al 636 131 784 o comenta BAILE.
 >
-> Preparamos la coreografía para su canción, editamos su música y les damos las clases para aprenderla, aunque no hayan bailado nunca.
+> Y el día de la boda, todos mirando su baile… y tú sabiendo que ese momento se lo regalaste tú 🤍
 >
-> Bono regalo digital, listo para dar en Navidad o en Reyes.
+> Qué incluye el bono:
+> ✨ Coreografía a medida para su canción
+> 🎶 Edición de su música
+> 💃 Clases para aprenderla paso a paso, aunque no hayan bailado nunca
 >
-> 📩 Etiqueta a tu hermano o hermana y se lo regaláis juntos.
+> Bono regalo digital, listo para darlo en Navidad o en Reyes.
 >
-> #regalabaile #regalodenavidad #regalosdereyes #coreografiadeboda #primerbaile #bailenupcial #bodasevilla #novios2027 #ideasderegalo #sonsalseros
+> 👯 Etiqueta a tu hermano o hermana y se lo regaláis juntos.
+>
+> #regalabaile #primerbaile #bailenupcial #regalodenavidad #bodasevilla
+
+**Comentario fijado (para los dos)**
+
+> 🎁 ¿Quieres regalarlo? Escríbenos por WhatsApp al 636 131 784 o comenta BAILE y te mandamos todas las opciones.
 
 ## Lo siguiente: grabar contenido real
 
