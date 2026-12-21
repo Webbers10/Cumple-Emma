@@ -18,6 +18,7 @@ const ROOT = __dirname, PORT = 8765 + Math.floor(Math.random() * 200);
     page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
     await page.goto(`http://127.0.0.1:${PORT}/${PAGE}?capture=1`);
     await page.evaluate('window.REEL_READY');
+    if (process.env.SFX_OUT) fs.writeFileSync(process.env.SFX_OUT, JSON.stringify(await page.evaluate('window.sfxEvents ? window.sfxEvents() : []')));
     await page.waitForTimeout(500);
     const grab = (t, type) => page.evaluate(async ([t, type]) => {
       await renderReel(t); return document.getElementById('c').toDataURL(type, 0.9);

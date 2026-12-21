@@ -69,6 +69,11 @@ PAGE=pro.html node render.js video reel-regala-baile-pro.mp4 [cancion.mp3] [segu
 python3 build_pro.py formatos_template.html fonts_pkg formatos.html
 PAGE='formatos.html?v=A' node render.js video reel-15s-A-no-sabes-que-regalar.mp4 [cancion.mp3] [segundo_de_inicio]
 PAGE='formatos.html?v=B' node render.js video reel-15s-B-pov-regalo.mp4 [cancion.mp3] [segundo_de_inicio]
+# música y efectos de sonido en los de 15 s (la canción NO se guarda en el repositorio):
+#   beats_reel.json = pulsos de la canción desde el segundo 11,2 (los carteles y cortes caen en el pulso)
+SFX_OUT=sfx_A.json PAGE='formatos.html?v=A' node render.js video video_A.mp4
+python mix_audio.py cancion.mp3 11.2 15 sfx_A.json mezcla_A.wav efectos_A.wav   # necesita numpy, librosa y soundfile
+ffmpeg -i video_A.mp4 -i mezcla_A.wav -map 0:v -map 1:a -c:v copy -af loudnorm=I=-14:TP=-1.5 -c:a aac -shortest reel_A.mp4
 python3 build_card.py ../boda.html card_code.js card.html
 node render_card.js tarjeta.png tarjeta-A4.pdf "para=...&de=...&n=..."
 ```

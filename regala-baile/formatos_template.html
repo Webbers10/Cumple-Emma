@@ -32,34 +32,61 @@ const SCRIPT = {
   A: {
     shots: [
       { clip: 'shot1', t0: 0.0, t1: 5.0, off: 0 },
-      { clip: 'shot3', t0: 4.8, t1: 8.8, off: 0 },
-      { clip: 'shot2', t0: 8.6, t1: 12.1, off: 20 },
-      { clip: 'shot4', t0: 11.9, t1: 15.0, off: 0 },
+      { clip: 'shot3', t0: 4.8, t1: 8.8, off: 0, b: 6 },
+      { clip: 'shot2', t0: 8.6, t1: 12.1, off: 20, b: 15 },
+      { clip: 'shot4', t0: 11.9, t1: 15.0, off: 0, b: 23 },
     ],
     cards: [
-      { t0: 4.3, t1: 6.1, n: '01', title: 'Coreografía a medida', sub: 'Creada para ellos y para su canción' },
-      { t0: 6.1, t1: 7.9, n: '02', title: 'Su música, editada', sub: 'Montada a la medida de su baile' },
-      { t0: 7.9, t1: 9.8, n: '03', title: 'Clases para aprenderla', sub: 'Paso a paso, aunque no hayan bailado nunca' },
-      { t0: 9.8, t1: 12.0, gift: true, title: 'Bono regalo digital', sub: 'Por WhatsApp · a tiempo para Reyes' },
+      { t0: 4.3, t1: 6.1, b: 5, n: '01', title: 'Coreografía a medida', sub: 'Creada para ellos y para su canción' },
+      { t0: 6.1, t1: 7.9, b: 9, n: '02', title: 'Su música, editada', sub: 'Montada a la medida de su baile' },
+      { t0: 7.9, t1: 9.8, b: 13, n: '03', title: 'Clases para aprenderla', sub: 'Paso a paso, aunque no hayan bailado nunca' },
+      { t0: 9.8, t1: 12.0, b: 18, gift: true, title: 'Bono regalo digital', sub: 'Por WhatsApp · a tiempo para Reyes' },
     ],
-    cta: 12.0,
+    title: 2.3, titleB: 0,
+    cta: 12.0, ctaB: 23,
   },
   B: {
     shots: [
       { clip: 'shot2', t0: 0.0, t1: 5.1, off: 0, bgOnly: true },
       { clip: 'shot1', t0: 4.4, t1: 9.8, off: 0, morph: true },
-      { clip: 'shot3', t0: 9.6, t1: 12.2, off: 0 },
-      { clip: 'shot4', t0: 12.0, t1: 15.0, off: 0 },
+      { clip: 'shot3', t0: 9.6, t1: 12.2, off: 0, b: 19 },
+      { clip: 'shot4', t0: 12.0, t1: 15.0, off: 0, b: 23 },
     ],
     cards: [
-      { t0: 5.1, t1: 6.6, n: '01', title: 'Coreografía a medida', sub: 'Creada para ellos y para su canción' },
-      { t0: 6.6, t1: 8.1, n: '02', title: 'Su música, editada', sub: 'Montada a la medida de su baile' },
-      { t0: 8.1, t1: 9.6, n: '03', title: 'Clases para aprenderla', sub: 'Paso a paso y a su ritmo' },
-      { t0: 9.6, t1: 12.0, n: '04', title: 'Aunque no hayan bailado nunca', sub: 'Empezamos desde cero' },
+      { t0: 5.1, t1: 6.6, b: 7, n: '01', title: 'Coreografía a medida', sub: 'Creada para ellos y para su canción' },
+      { t0: 6.6, t1: 8.1, b: 11, n: '02', title: 'Su música, editada', sub: 'Montada a la medida de su baile' },
+      { t0: 8.1, t1: 9.6, b: 15, n: '03', title: 'Clases para aprenderla', sub: 'Paso a paso y a su ritmo' },
+      { t0: 9.6, t1: 12.0, b: 19, n: '04', title: 'Aunque no hayan bailado nunca', sub: 'Empezamos desde cero' },
     ],
-    cta: 12.0,
+    cta: 12.0, ctaB: 23,
   },
 }[V];
+
+// ---------- ritmo: si hay beats.json, carteles y cortes caen en el pulso ----------
+let BEATS = [], DROP = 2.3;   // DROP = momento en que entra la voz (pulso 0)
+function syncToBeats(list) {
+  BEATS = list || [];
+  if (!BEATS.length) return;
+  let k0 = 0; BEATS.forEach((b, i) => { if (Math.abs(b - 2.3) < Math.abs(BEATS[k0] - 2.3)) k0 = i; });
+  DROP = BEATS[k0];
+  const at = n => BEATS[k0 + n] ?? null;
+  const sh = SCRIPT.shots;
+  sh.forEach((s, i) => { if (s.b != null && at(s.b) != null) { s.t0 = at(s.b); if (i > 0) sh[i - 1].t1 = s.t0 + 0.2; } });
+  SCRIPT.cards.forEach(c => { if (c.b != null && at(c.b) != null) c.t0 = at(c.b); });
+  if (SCRIPT.ctaB != null && at(SCRIPT.ctaB) != null) SCRIPT.cta = at(SCRIPT.ctaB);
+  SCRIPT.cards.forEach((c, i, a) => { c.t1 = i < a.length - 1 ? a[i + 1].t0 : SCRIPT.cta; });
+  if (SCRIPT.titleB != null) SCRIPT.title = at(SCRIPT.titleB);
+}
+function beatPulse(t) {   // 1 justo en el pulso y se apaga enseguida
+  let last = -1; for (const b of BEATS) { if (b <= t) last = b; else break; }
+  return last < 0 ? 0 : Math.exp(-(t - last) / 0.11) * (t >= DROP - 0.05 ? 1 : 0.35);
+}
+window.sfxEvents = () => {   // momentos para los efectos de sonido (whoosh)
+  const ev = SCRIPT.cards.map(c => ({ t: c.t0 - 0.05, kind: 'in' }));
+  ev.push({ t: SCRIPT.cta, kind: 'cta' });
+  if (V === 'B') ev.push({ t: 1.0, kind: 'soft' }, { t: 4.4, kind: 'reveal' });
+  return ev.sort((a, b) => a.t - b.t);
+};
 
 // ---------- utilidades ----------
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -68,6 +95,7 @@ const eOutExpo = x => (x = clamp(x, 0, 1)) === 1 ? 1 : 1 - Math.pow(2, -10 * x);
 const eOut = x => 1 - (1 - clamp(x, 0, 1)) ** 3;
 const eIn = x => clamp(x, 0, 1) ** 3;
 const smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+const eBack = (x, c1 = 0.9) => { x = clamp(x, 0, 1); const c3 = c1 + 1; return 1 + c3 * (x - 1) ** 3 + c1 * (x - 1) ** 2; };
 function rnd(...k) { let h = 2166136261 >>> 0; for (const v of k) { h = Math.imul(h ^ (Math.floor(v) | 0), 16777619); h ^= h >>> 15; } h = Math.imul(h ^ (h >>> 13), 0x5bd1e995); h ^= h >>> 15; return (h >>> 0) / 4294967296; }
 function fadeUp(t, t0, d = 0.45, dist = 30) { const p = eOut((t - t0) / d); return { a: p, dy: (1 - p) * dist }; }
 function text(str, x, y, font, color, o = {}) {
@@ -175,9 +203,12 @@ function drawVideo(img, R, zoom, a) {
   const v = ctx.createRadialGradient(R.x + R.w / 2, R.y + R.h / 2, R.h * 0.35, R.x + R.w / 2, R.y + R.h / 2, R.w * 0.75);
   v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.28)'); ctx.fillStyle = v; ctx.fillRect(R.x, R.y, R.w, R.h);
   ctx.restore();
+  const bp = beatPulse(CUR_T);
+  if (bp > 0.02) { ctx.save(); ctx.shadowColor = `rgba(233,205,150,${0.85 * bp})`; ctx.shadowBlur = 40 * bp; roundRect(R.x + 1, R.y + 1, R.w - 2, R.h - 2, 25); ctx.strokeStyle = `rgba(255,236,190,${0.9 * bp})`; ctx.lineWidth = 3 + 3 * bp; ctx.stroke(); ctx.restore(); }
   roundRect(R.x + 1, R.y + 1, R.w - 2, R.h - 2, 25); ctx.strokeStyle = 'rgba(233,211,162,0.9)'; ctx.lineWidth = 3; ctx.stroke();
   ctx.restore();
 }
+let CUR_T = 0;
 
 // ---------- tarjeta regalo (se dibuja una vez, en alta resolución) ----------
 const CARD = document.createElement('canvas'); CARD.width = 1400; CARD.height = 990;
@@ -250,9 +281,10 @@ function lines(arr, y0, gap, font, color, a, dy) { arr.forEach((s, i) => text(s,
 function topText(t) {
   const out = (t1) => 1 - smooth((t - (t1 - 0.15)) / 0.15);
   if (V === 'A') {
-    if (t < 2.3) lines(['¿No sabes qué regalar', 'a los que se casan?'], 432, 96, `italic 600 88px ${SERIF}`, '#ffffff', out(2.3), 0);
-    else if (t < 4.3) {
-      const f0 = fadeUp(t, 2.3), f1 = fadeUp(t, 2.42), f2 = fadeUp(t, 2.58), o = out(4.3);
+    const T0 = SCRIPT.title, T1 = SCRIPT.cards[0].t0;
+    if (t < T0) lines(['¿No sabes qué regalar', 'a los que se casan?'], 432, 96, `italic 600 88px ${SERIF}`, '#ffffff', out(T0), 0);
+    else if (t < T1) {
+      const f0 = fadeUp(t, T0, 0.35), f1 = fadeUp(t, T0 + 0.08, 0.4, 44), f2 = fadeUp(t, T0 + 0.2, 0.4, 44), o = out(T1);
       text('ESTA NAVIDAD', CX, 380 + f0.dy, `600 32px ${SANS}`, GOLD_L, { spacing: 10, a: f0.a * o, shadow: 10 });
       text('Regálales', CX, 462 + f1.dy, `700 116px ${SERIF}`, '#ffffff', { a: f1.a * o, shadow: 22 });
       text('su primer baile', CX, 556 + f2.dy, `italic 600 100px ${SERIF}`, GOLD_L, { a: f2.a * o, shadow: 22 });
@@ -267,27 +299,57 @@ function topText(t) {
     }
   }
 }
+function shine(x0, y0, w, h, r, p, strength) {   // brillo que cruza el cartel en diagonal
+  if (p <= 0 || p >= 1) return;
+  ctx.save(); roundRect(x0, y0, w, h, r); ctx.clip();
+  const bx = lerp(x0 - 260, x0 + w + 260, eOut(p));
+  const g = ctx.createLinearGradient(bx - 130, y0, bx + 130, y0 + h);
+  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, `rgba(255,255,255,${strength})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(x0, y0, w, h); ctx.restore();
+}
+function cardShape(cd, x, rot, a, sc = 1) {
+  const cw = 920, ch = 170;
+  ctx.translate(x, TOP_Y); ctx.rotate(rot); ctx.scale(sc, sc);
+  ctx.globalAlpha = a;
+  roundRect(-cw / 2, -ch / 2, cw, ch, 24);
+  if (cd.gift) { const g = ctx.createLinearGradient(-cw / 2, 0, cw / 2, 0); g.addColorStop(0, '#d2ad6a'); g.addColorStop(1, '#b38a48'); ctx.fillStyle = g; }
+  else ctx.fillStyle = 'rgba(255,252,246,0.97)';
+}
+function cardPos(cd, t) {
+  const tin = cd.t0 - 0.05, pin = clamp((t - tin) / 0.5, 0, 1), pout = clamp((t - (cd.t1 - 0.3)) / 0.3, 0, 1);
+  if (pout > 0) return { x: lerp(CX, -640, eIn(pout)), rot: -0.07 * eIn(pout), a: 1 - pout * 0.5, sc: 1 };
+  return { x: lerp(W + 640, CX, eBack(pin)), rot: 0.08 * (1 - eOut(pin)), a: clamp(pin * 2, 0, 1), sc: 1 };
+}
 function benefitCards(t) {
   SCRIPT.cards.forEach(cd => {
     const tin = cd.t0 - 0.05;
     if (t < tin || t >= cd.t1) return;
-    const pin = eOutExpo((t - tin) / 0.55), pout = eIn((t - (cd.t1 - 0.35)) / 0.35);
-    const x = pout > 0 ? lerp(CX, -560, pout) : lerp(W + 560, CX, pin), a = pout > 0 ? 1 - pout * 0.6 : clamp(pin * 1.4, 0, 1);
-    const cw = 920, ch = 170, x0 = x - cw / 2, y0 = TOP_Y - ch / 2;
-    ctx.save(); ctx.globalAlpha = a;
-    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 16;
-    roundRect(x0, y0, cw, ch, 24);
-    if (cd.gift) { const g = ctx.createLinearGradient(x0, 0, x0 + cw, 0); g.addColorStop(0, '#d2ad6a'); g.addColorStop(1, '#b38a48'); ctx.fillStyle = g; }
-    else ctx.fillStyle = 'rgba(255,252,246,0.97)';
-    ctx.fill(); ctx.shadowColor = 'transparent';
+    const P = cardPos(cd, t), prev = cardPos(cd, t - 1 / 30), dx = P.x - prev.x;
+    // estela de movimiento (desenfoque) cuando el cartel va rápido
+    if (Math.abs(dx) > 10) for (let k = 4; k >= 1; k--) {
+      ctx.save(); cardShape(cd, P.x - dx * k * 0.28, P.rot, P.a * 0.16 / k * 2.2); ctx.fill(); ctx.restore();
+    }
+    ctx.save(); cardShape(cd, P.x, P.rot, P.a);
+    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 16; ctx.fill(); ctx.shadowColor = 'transparent';
+    const cw = 920, ch = 170, x0 = -cw / 2, y0 = -ch / 2;
     roundRect(x0 + 10, y0 + 10, cw - 20, ch - 20, 17); ctx.strokeStyle = cd.gift ? 'rgba(255,255,255,0.6)' : 'rgba(201,162,94,0.55)'; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.restore();
+    // contenido (en coordenadas del cartel)
     const fg = cd.gift ? '#ffffff' : DARK, sub = cd.gift ? 'rgba(255,255,255,0.92)' : GRAY;
-    if (cd.gift) { ctx.save(); ctx.globalAlpha = a; giftIcon(x0 + 92, TOP_Y + 6, 1.35, '#ffffff'); ctx.restore(); }
-    else text(cd.n, x0 + 92, TOP_Y + 4, `700 76px ${SERIF}`, GOLD, { a });
-    ctx.save(); ctx.globalAlpha = a * 0.7; ctx.fillStyle = cd.gift ? '#ffffff' : GOLD; ctx.fillRect(x0 + 160, TOP_Y - 44, 2, 88); ctx.restore();
-    text(cd.title, x0 + 196, TOP_Y - 24, `600 44px ${SANS}`, fg, { align: 'left', a, maxW: cw - 236 });
-    text(cd.sub, x0 + 196, TOP_Y + 31, `400 31px ${SANS}`, sub, { align: 'left', a, maxW: cw - 236 });
+    const np = clamp((t - tin - 0.22) / 0.35, 0, 1), nsc = lerp(1.6, 1, eBack(np, 1.6));
+    ctx.save(); ctx.translate(x0 + 92, 4); ctx.scale(nsc, nsc); ctx.globalAlpha *= np;
+    if (cd.gift) giftIcon(0, 2, 1.35, '#ffffff'); else text(cd.n, 0, 0, `700 76px ${SERIF}`, GOLD);
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha *= 0.7; ctx.fillStyle = cd.gift ? '#ffffff' : GOLD; ctx.fillRect(x0 + 160, -44, 2, 88); ctx.restore();
+    text(cd.title, x0 + 196, -24, `600 44px ${SANS}`, fg, { align: 'left', maxW: cw - 236 });
+    text(cd.sub, x0 + 196, 31, `400 31px ${SANS}`, sub, { align: 'left', maxW: cw - 236 });
+    shine(x0, y0, cw, ch, 24, (t - tin - 0.32) / 0.55, cd.gift ? 0.55 : 0.75);
+    ctx.restore();
+    // destellos al llegar
+    const sp = (t - tin - 0.3) / 0.7;
+    if (sp > 0 && sp < 1) for (let i = 0; i < 6; i++) {
+      const side = i % 2 ? 1 : -1, ox = side * (430 + rnd(i, cd.b ?? 1, 5) * 40), oy = (rnd(i, 7) - 0.5) * 170;
+      sparkle(CX + ox + side * sp * 40, TOP_Y + oy - sp * 30, 9 + rnd(i, 9) * 10, Math.sin(Math.PI * clamp(sp * 1.2 - rnd(i, 3) * 0.2, 0, 1)));
+    }
   });
 }
 function callToAction(t) {
@@ -297,7 +359,7 @@ function callToAction(t) {
   text('Regala baile', CX, 404 + f1.dy, `700 116px ${SERIF}`, '#ffffff', { a: f1.a, shadow: 22 });
   text('esta Navidad', CX, 502 + f2.dy, `italic 600 76px ${SERIF}`, GOLD_L, { a: f2.a, shadow: 18 });
   // tarjeta con el contacto, por encima del vídeo
-  const pc = eOutExpo((t - t0 - 0.15) / 0.6), cy = CTA_Y + (1 - pc) * 160, ca = clamp(pc * 1.6, 0, 1);
+  const pr = clamp((t - t0 - 0.1) / 0.6, 0, 1), pc = eBack(pr, 1.3), cy = CTA_Y + (1 - pc) * 220, ca = clamp(pr * 2.2, 0, 1);
   const cw = 920, ch = 470, x0 = CX - cw / 2, y0 = cy - ch / 2;
   ctx.save(); ctx.globalAlpha = ca;
   ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 60; ctx.shadowOffsetY = 24;
@@ -308,11 +370,12 @@ function callToAction(t) {
   ctx.strokeStyle = GOLD; ctx.lineWidth = 2; ctx.stroke();
   if (logoBodas.naturalWidth) { const lw = 132, lh = lw * logoBodas.naturalHeight / logoBodas.naturalWidth; ctx.drawImage(logoBodas, CX - lw / 2, y0 - lh / 2, lw, lh); }
   ctx.restore();
+  ctx.save(); ctx.globalAlpha = ca; shine(x0, y0, cw, ch, 30, (t - t0 - 0.75) / 0.7, 0.6); ctx.restore();
   const g1 = fadeUp(t, t0 + 0.45, 0.4, 18), g2 = fadeUp(t, t0 + 0.58, 0.4, 18), g3 = fadeUp(t, t0 + 0.72, 0.4, 18), g4 = fadeUp(t, t0 + 0.86, 0.4, 18);
   const by = cy - ch / 2;
   text('BONO REGALO DIGITAL  ·  A TIEMPO PARA REYES', CX, by + 118 + g1.dy, `600 24px ${SANS}`, GOLD, { spacing: 3, a: ca * g1.a, maxW: 820 });
   // botón de WhatsApp
-  const lt = t - t0, pulse = lt > 1.4 ? 1 + 0.03 * Math.max(0, Math.sin((lt - 1.4) * Math.PI / 0.6)) ** 2 : 1;
+  const lt = t - t0, pulse = 1 + (BEATS.length ? 0.04 * beatPulse(t) * clamp((lt - 0.9) / 0.3, 0, 1) : (lt > 1.4 ? 0.03 * Math.max(0, Math.sin((lt - 1.4) * Math.PI / 0.6)) ** 2 : 0));
   ctx.save(); ctx.globalAlpha = ca * g2.a; ctx.translate(CX, by + 212 + g2.dy); ctx.scale(pulse, pulse);
   const bw = 720, bh = 106, bg = ctx.createLinearGradient(-bw / 2, 0, bw / 2, 0); bg.addColorStop(0, '#d2ad6a'); bg.addColorStop(1, '#b38a48');
   ctx.shadowColor = 'rgba(150,110,40,0.35)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10;
@@ -327,7 +390,7 @@ function callToAction(t) {
 
 // ---------- fotograma ----------
 async function renderReel(t) {
-  t = clamp(t, 0, DURATION - 1e-6);
+  t = clamp(t, 0, DURATION - 1e-6); CUR_T = t;
   const act = SCRIPT.shots.filter(s => t >= s.t0 && t < s.t1);
   const keys = act.map(s => fkey(s, t));
   const frames = await Promise.all(keys.map(clipFrame));
@@ -376,11 +439,12 @@ async function renderReel(t) {
       drawVideo(frames[i], Rm, zoom, clamp(m * 1.8, 0, 1));
       return;
     }
-    const first = s.t0 === 0, p = first ? 1 : eOut((t - s.t0) / 0.35), sc = first ? 1 : lerp(0.94, 1, p);
+    const first = s.t0 === 0, p = first ? 1 : eOut((t - s.t0) / 0.18), sc = first ? 1 : lerp(1.07, 1, eOut((t - s.t0) / 0.35));
     const Rs = { x: CX - R.w * sc / 2, y: VID_Y - R.h * sc / 2, w: R.w * sc, h: R.h * sc };
     drawVideo(frames[i], Rs, zoom, p);
   });
 
+  if (V === 'A' && BEATS.length) { const fl = 1 - clamp((t - SCRIPT.title) / 0.18, 0, 1); if (t >= SCRIPT.title && fl > 0) { ctx.fillStyle = `rgba(255,250,235,${0.28 * fl})`; ctx.fillRect(0, 0, W, H); } }
   brandTag(t);
   topText(t);
   benefitCards(t);
@@ -394,6 +458,7 @@ window.REEL_READY = Promise.all([
   document.fonts.load(`400 40px 'Montserrat'`), document.fonts.load(`500 40px 'Montserrat'`),
   fetch('clips/manifest.json').then(r => r.json()).then(m => { MANIFEST = m; }),
   logoBodas.decode().catch(() => {}),
+  fetch('beats_reel.json').then(r => r.ok ? r.json() : []).catch(() => []).then(syncToBeats),
 ]).then(buildCard);
 if (!/capture/.test(location.search)) {
   let paused = false, acc = 0, last = performance.now(), busy = false;

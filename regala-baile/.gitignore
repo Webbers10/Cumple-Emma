@@ -6,3 +6,7 @@ card.html
 pro.html
 fonts_pkg/
 formatos.html
+audio/
+*.mp3
+*.wav
+sfx_*.json
